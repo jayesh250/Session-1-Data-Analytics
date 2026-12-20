@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Marks Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#65728a;--accent:#315efb;--line:#e7ecf3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif}
+main{max-width:1180px;margin:36px auto;padding:0 20px}.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+h1{font-size:30px;margin:0 0 5px}.sub{color:var(--muted);margin:0 0 22px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px #1c31500a}
+.label{color:var(--muted);font-size:13px}.value{font-size:27px;font-weight:700;margin-top:4px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}.panel h2{font-size:17px;margin:0 0 12px}
+canvas{max-height:300px}
+.table-wrap{overflow:auto;margin-top:14px}table{border-collapse:collapse;width:100%;min-width:780px;background:#fff}
+th,td{padding:11px 12px;text-align:center;border-bottom:1px solid var(--line)}th{background:#f7f9fc;color:#48556c;font-size:13px;position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}tbody tr:hover{background:#f8faff}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.controls input,.controls select{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+@media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:460px){.cards{grid-template-columns:1fr 1fr}h1{font-size:24px}}
+</style>
+</head>
+<body><main>
+<div class="top"><div><h1>Student Performance Dashboard</h1><p class="sub">Marks for 20 students across 5 subjects · each subject is out of 100</p></div>
+<div class="controls"><input id="search" placeholder="Search student…" aria-label="Search students"><select id="sort"><option value="name">Sort: Student</option><option value="average">Sort: Average (high to low)</option><option value="total">Sort: Total (high to low)</option></select></div></div>
+<section class="cards">
+<div class="card"><div class="label">Students</div><div class="value" id="count">20</div></div>
+<div class="card"><div class="label">Class average</div><div class="value" id="classAvg">—</div></div>
+<div class="card"><div class="label">Highest average</div><div class="value" id="highest">—</div></div>
+<div class="card"><div class="label">Top student</div><div class="value" id="topStudent" style="font-size:19px">—</div></div>
+</section>
+<section class="grid">
+<div class="panel"><h2>Average marks by subject</h2><canvas id="subjectChart"></canvas></div>
+<div class="panel"><h2>Student averages</h2><canvas id="studentChart"></canvas></div>
+</section>
+<section class="panel" style="margin-top:14px"><h2>Student marks table</h2>
+<div class="table-wrap"><table><thead><tr><th>Student</th><th>Mathematics</th><th>Science</th><th>English</th><th>Social Studies</th><th>Computer</th><th>Total / 500</th><th>Average / 100</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<p class="sub" style="margin-top:16px">Sample dataset created for demonstration. You can edit the marks in the Excel workbook and update the embedded data in this webpage if needed.</p>
+</main>
+<script>
+const subjects = ["Mathematics","Science","English","Social Studies","Computer"];
+const students = [{"Student": "Student 01", "Mathematics": 62, "Science": 64, "English": 71, "Social Studies": 67, "Computer": 75, "Total": 339, "Average": 67.8, "Percentage": 67.8}, {"Student": "Student 02", "Mathematics": 69, "Science": 75, "English": 76, "Social Studies": 76, "Computer": 88, "Total": 384, "Average": 76.8, "Percentage": 76.8}, {"Student": "Student 03", "Mathematics": 76, "Science": 86, "English": 81, "Social Studies": 85, "Computer": 60, "Total": 388, "Average": 77.6, "Percentage": 77.6}, {"Student": "Student 04", "Mathematics": 83, "Science": 97, "English": 86, "Social Studies": 94, "Computer": 73, "Total": 433, "Average": 86.6, "Percentage": 86.6}, {"Student": "Student 05", "Mathematics": 90, "Science": 57, "English": 91, "Social Studies": 54, "Computer": 86, "Total": 378, "Average": 75.6, "Percentage": 75.6}, {"Student": "Student 06", "Mathematics": 97, "Science": 68, "English": 96, "Social Studies": 63, "Computer": 99, "Total": 423, "Average": 84.6, "Percentage": 84.6}, {"Student": "Student 07", "Mathematics": 58, "Science": 79, "English": 58, "Social Studies": 72, "Computer": 71, "Total": 338, "Average": 67.6, "Percentage": 67.6}, {"Student": "Student 08", "Mathematics": 65, "Science": 90, "English": 63, "Social Studies": 81, "Computer": 84, "Total": 383, "Average": 76.6, "Percentage": 76.6}, {"Student": "Student 09", "Mathematics": 72, "Science": 50, "English": 68, "Social Studies": 90, "Computer": 97, "Total": 377, "Average": 75.4, "Percentage": 75.4}, {"Student": "Student 10", "Mathematics": 79, "Science": 61, "English": 73, "Social Studies": 99, "Computer": 69, "Total": 381, "Average": 76.2, "Percentage": 76.2}, {"Student": "Student 11", "Mathematics": 86, "Science": 72, "English": 78, "Social Studies": 59, "Computer": 82, "Total": 377, "Average": 75.4, "Percentage": 75.4}, {"Student": "Student 12", "Mathematics": 93, "Science": 83, "English": 83, "Social Studies": 68, "Computer": 95, "Total": 422, "Average": 84.4, "Percentage": 84.4}, {"Student": "Student 13", "Mathematics": 100, "Science": 94, "English": 88, "Social Studies": 77, "Computer": 67, "Total": 426, "Average": 85.2, "Percentage": 85.2}, {"Student": "Student 14", "Mathematics": 61, "Science": 54, "English": 93, "Social Studies": 86, "Computer": 80, "Total": 374, "Average": 74.8, "Percentage": 74.8}, {"Student": "Student 15", "Mathematics": 68, "Science": 65, "English": 98, "Social Studies": 95, "Computer": 93, "Total": 419, "Average": 83.8, "Percentage": 83.8}, {"Student": "Student 16", "Mathematics": 75, "Science": 76, "English": 60, "Social Studies": 55, "Computer": 65, "Total": 331, "Average": 66.2, "Percentage": 66.2}, {"Student": "Student 17", "Mathematics": 82, "Science": 87, "English": 65, "Social Studies": 64, "Computer": 78, "Total": 376, "Average": 75.2, "Percentage": 75.2}, {"Student": "Student 18", "Mathematics": 89, "Science": 98, "English": 70, "Social Studies": 73, "Computer": 91, "Total": 421, "Average": 84.2, "Percentage": 84.2}, {"Student": "Student 19", "Mathematics": 96, "Science": 58, "English": 75, "Social Studies": 82, "Computer": 63, "Total": 374, "Average": 74.8, "Percentage": 74.8}, {"Student": "Student 20", "Mathematics": 57, "Science": 69, "English": 80, "Social Studies": 91, "Computer": 76, "Total": 373, "Average": 74.6, "Percentage": 74.6}];
+const avg = r => subjects.reduce((s,k)=>s+r[k],0)/subjects.length;
+const total = r => subjects.reduce((s,k)=>s+r[k],0);
+const fmt = n => Number(n).toFixed(1);
+const classAverage = students.reduce((s,r)=>s+avg(r),0)/students.length;
+const top = [...students].sort((a,b)=>avg(b)-avg(a))[0];
+document.getElementById("classAvg").textContent=fmt(classAverage);
+document.getElementById("highest").textContent=fmt(avg(top))+"/100";
+document.getElementById("topStudent").textContent=top.Student;
+const subjectAverages=subjects.map(k=>students.reduce((s,r)=>s+r[k],0)/students.length);
+new Chart(document.getElementById("subjectChart"),{type:"bar",data:{labels:subjects,datasets:[{label:"Class average",data:subjectAverages,backgroundColor:"#5577f5",borderRadius:7}]},options:{responsive:true,scales:{y:{beginAtZero:true,max:100}},plugins:{legend:{display:false}}}});
+new Chart(document.getElementById("studentChart"),{type:"bar",data:{labels:students.map(r=>r.Student),datasets:[{label:"Average",data:students.map(avg),backgroundColor:"#20a58a",borderRadius:5}]},options:{responsive:true,scales:{y:{beginAtZero:true,max:100}},plugins:{legend:{display:false}}}});
+function render(){
+ let q=document.getElementById("search").value.toLowerCase();
+ let sort=document.getElementById("sort").value;
+ let list=students.filter(r=>r.Student.toLowerCase().includes(q));
+ list.sort((a,b)=>sort==="average"?avg(b)-avg(a):sort==="total"?total(b)-total(a):a.Student.localeCompare(b.Student));
+ document.getElementById("count").textContent=list.length;
+ document.getElementById("rows").innerHTML=list.map(r=>`<tr><td>${r.Student}</td>${subjects.map(k=>`<td>${r[k]}</td>`).join("")}<td>${total(r)}</td><td>${fmt(avg(r))}</td></tr>`).join("");
+}
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("sort").addEventListener("change",render);
+render();
+</script></body></html>
